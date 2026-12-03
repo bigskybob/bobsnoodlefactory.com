@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cut Yield · Bob's Noodle Factory</title>
+  <meta name="description" content="A free calculator for breaking down beef primals and subprimals: record what you bought, weigh what you cut, and see your yield and real cost per pound.">
+  <meta name="theme-color" content="#f7f2e8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17120d" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Cut Yield · Bob's Noodle Factory">
+  <meta property="og:description" content="Record what you bought, weigh what you cut, and see your yield and real cost per pound.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bobsnoodlefactory.com/tools/cut-yield/">
+  <link rel="canonical" href="https://bobsnoodlefactory.com/tools/cut-yield/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/site.css">
+  <link rel="stylesheet" href="cut-yield.css">
+</head>
+<body>
+
+  <header class="top wrap">
+    <a class="brand" href="/" aria-label="Bob's Noodle Factory, home">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+          <path d="M22 26c-3-3 3-6 0-9s3-6 0-9"/>
+          <path d="M32 26c-3-3 3-6 0-9s3-6 0-9"/>
+          <path d="M42 26c-3-3 3-6 0-9s3-6 0-9"/>
+        </g>
+        <path d="M6 31h52a26 26 0 0 1-52 0z" fill="var(--chili)"/>
+        <path d="M6 31h52" stroke="var(--broth)" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <span>Bob's Noodle Factory</span>
+    </a>
+    <nav aria-label="Site">
+      <a href="/#work">Work</a>
+      <a href="/#tools">Tools</a>
+      <a href="/#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main class="wrap cy">
+
+    <section class="hero">
+      <p class="eyebrow">Tools · Beef breakdown calculator</p>
+      <h1>Cut Yield</h1>
+      <p class="lede">Bought a big piece of beef and cut it up yourself? Find out how much you really got
+        out of it, and what the meat you kept cost per pound.</p>
+      <p class="cy-welcome">It takes three steps: what you bought, what you cut it into, and your numbers.
+        Fill in what you know and the results update as you type. No sign-up, and nothing leaves your browser.</p>
+      <noscript><p class="cy-issue">This calculator needs JavaScript turned on.</p></noscript>
+    </section>
+
+    <div class="noodle" role="presentation"></div>
+
+    <section aria-labelledby="cy-buy-h">
+      <div class="cy-head">
+        <h2 id="cy-buy-h">Your worksheet</h2>
+        <label class="cy-f cy-inline">
+          <span>Units</span>
+          <select id="cySystem">
+            <option value="us">Pounds and ounces</option>
+            <option value="metric">Kilograms and grams</option>
+          </select>
+        </label>
+      </div>
+      <div id="cyPackages"></div>
+      <p class="cy-after">
+        <button class="cy-link" id="cyAddPackage" type="button">+ Bought more than one piece? Add another package</button>
+      </p>
+      <p class="cy-after">
+        <button class="cy-link" id="cyExample" type="button">Want to see one filled in? Load my example: two Costco strip loins</button>
+      </p>
+      <details class="cy-more">
+        <summary>About the example</summary>
+        <p>Two whole strip loins I bought at Costco and cut into steaks, a roast and stir-fry meat. Purchase
+          weights, prices and cut weights are real measurements. The store prices are illustrative, so
+          change them to what your store charges.</p>
+        <p>The stir-fry totals were weighed (43.86 oz and 46.00 oz). The small and large split is an
+          approximate allocation, so those rows are marked estimated.</p>
+        <p>Both loins show a small unaccounted gap on purpose: 3.88 oz on the first and 1.54 oz on the
+          second. Purge was only weighed for the second loin. If the first had the same 1.54 oz residual,
+          its purge would have been about 2.34 oz. To try that, open "Discount, packaging or purge?" on the
+          first loin and record 2.34 oz of purge as an estimate.</p>
+      </details>
+    </section>
+
+    <div class="noodle" role="presentation"></div>
+
+    <section aria-labelledby="cy-res-h">
+      <h2 id="cy-res-h">Your numbers</h2>
+      <h3 class="cy-step"><span>3</span>See what it really cost</h3>
+
+      <div class="cy-controls" id="cyControls" hidden>
+        <label class="cy-f" id="cyScopeField">
+          <span>Show results for</span>
+          <select id="cyScope"></select>
+        </label>
+        <div class="cy-presets" role="group" aria-labelledby="cy-presets-l">
+          <span class="cy-lbl" id="cy-presets-l">Quick picks for what counts toward your cost</span>
+          <div>
+            <button class="cy-chip" type="button" data-preset="usable">All usable</button>
+            <button class="cy-chip" type="button" data-preset="usable-byproduct">Usable + byproducts</button>
+            <button class="cy-chip" type="button" data-preset="steaks-roasts">Steaks and roasts</button>
+            <button class="cy-chip" type="button" data-preset="steaks">Steaks only</button>
+            <button class="cy-chip" type="button" data-preset="none">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="cyResults"></div>
+
+      <details class="cy-more">
+        <summary>How the math works</summary>
+        <p><strong>Starting product</strong> is the purchase weight, minus packaging tare if you weighed it
+          in its packaging.</p>
+        <p><strong>What you paid</strong> is the sticker price minus any discount. With a per-pound or
+          per-kilogram price, the sticker price is that rate times the weight you entered.</p>
+        <p><strong>Usable yield</strong> is the weight of rows marked usable divided by starting product.
+          The "Count in cost" boxes do not change it.</p>
+        <p><strong>Real cost kept</strong> is everything you paid divided by the weight of the rows you
+          count. Leaving a row out does not shrink the bill, so the cost per pound goes up.</p>
+        <p><strong>Value at store prices</strong> adds up each counted row's weight times its store price.
+          Rows with no price are left out and the estimate is labeled incomplete. A price of $0 counts as $0.</p>
+        <p><strong>The weight check</strong> is starting product minus every recorded row and purge, whether
+          or not the row has any value. A gap stays visible until you weigh or estimate what is missing.</p>
+        <p><strong>Units</strong> can be mixed. Each weight is converted behind the scenes (16 oz to the
+          pound, 2.2046 lb to the kilogram).</p>
+      </details>
+    </section>
+
+    <div class="noodle" role="presentation"></div>
+
+    <section aria-labelledby="cy-save-h">
+      <h2 id="cy-save-h">Save and share</h2>
+      <p id="cySaveStatus" role="status"></p>
+      <p class="cy-actions">
+        <button class="cy-btn" id="cyExport" type="button">Export worksheet (JSON)</button>
+        <button class="cy-btn" id="cyImport" type="button">Import worksheet</button>
+        <button class="cy-btn" id="cyCsv" type="button">Download results (CSV)</button>
+        <button class="cy-btn cy-danger" id="cyReset" type="button">Start over</button>
+        <input id="cyImportFile" type="file" accept="application/json,.json" hidden>
+      </p>
+      <p class="meta">To share the calculator, send this page's address. To share a filled-in worksheet,
+        export it and send the file. The other person opens this page and imports it. The CSV covers
+        whatever "Show results for" is set to.</p>
+    </section>
+
+  </main>
+
+  <footer class="wrap">
+    <div class="foot">
+      <p>© 2026 Bob's Noodle Factory LLC</p>
+      <p>No cookies, analytics or trackers on this site. Your worksheet stays in this browser.</p>
+    </div>
+  </footer>
+
+  <datalist id="cyCategories">
+    <option value="Steaks"></option>
+    <option value="Roast"></option>
+    <option value="Small stir-fry"></option>
+    <option value="Large stir-fry"></option>
+    <option value="Ground beef"></option>
+    <option value="Stew meat"></option>
+    <option value="Ribs"></option>
+    <option value="Soup bones"></option>
+    <option value="Fat for tallow"></option>
+    <option value="Fat"></option>
+    <option value="Waste"></option>
+    <option value="Unusable trim"></option>
+  </datalist>
+
+  <dialog class="cy-dialog" id="cyDialog" aria-labelledby="cyDialogTitle">
+    <h3 id="cyDialogTitle"></h3>
+    <p id="cyDialogBody"></p>
+    <div class="cy-actions" id="cyDialogActions"></div>
+  </dialog>
+
+  <div class="cy-toast" id="cyToast" role="status" aria-live="polite"></div>
+
+  <script src="cut-yield.js"></script>
+</body>
+</html>

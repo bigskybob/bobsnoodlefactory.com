@@ -1,0 +1,313 @@
+/* Cut Yield — layered on top of /site.css and its colour tokens. */
+
+:root {
+  --cy-usable: #5f7f4f;
+  --cy-waste: #8d8172;
+  --cy-purge: #7f97a6;
+  --cy-edge: #b9aa93;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cy-usable: #a3c08f;
+    --cy-waste: #8d8172;
+    --cy-purge: #9fb6c3;
+    --cy-edge: #5b4d3e;
+  }
+}
+
+.cy button, .cy input, .cy select, .cy-dialog button { font: inherit; color: inherit; }
+.cy h3 { font-size: 1.15rem; }
+.cy [hidden] { display: none !important; }
+
+/* ---- Fields ---- */
+
+.cy-f { display: block; min-width: 0; }
+.cy-f > span, .cy-lbl {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+
+.cy input[type="text"], .cy input[type="number"], .cy select {
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.4rem 0.6rem;
+  font-size: 1rem;
+  background: var(--paper);
+  border: 1px solid var(--cy-edge);
+  border-radius: 8px;
+}
+
+.cy input:focus-visible, .cy select:focus-visible, .cy button:focus-visible,
+.cy summary:focus-visible, .cy-dialog button:focus-visible {
+  outline: 2px solid var(--chili);
+  outline-offset: 2px;
+}
+
+.cy-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  font-size: 0.95rem;
+}
+.cy-check input { width: 1.2rem; height: 1.2rem; flex: none; accent-color: var(--chili); }
+
+/* ---- Buttons ---- */
+
+.cy-btn {
+  min-height: 2.6rem;
+  padding: 0.45rem 0.95rem;
+  background: transparent;
+  border: 1px solid var(--cy-edge);
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.cy-btn:hover { border-color: var(--chili); color: var(--chili); }
+.cy-btn.cy-primary { background: var(--chili); border-color: var(--chili); color: var(--paper); }
+.cy-btn.cy-primary:hover { color: var(--paper); filter: brightness(1.08); }
+.cy-btn.cy-danger, .cy-link.cy-danger { color: var(--chili); }
+
+.cy-link {
+  background: none;
+  border: 0;
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
+  color: var(--chili);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.cy-chip {
+  padding: 0.35rem 0.75rem;
+  min-height: 2.2rem;
+  background: transparent;
+  border: 1px solid var(--cy-edge);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.cy-chip:hover { border-color: var(--chili); color: var(--chili); }
+
+.cy-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.cy-welcome { max-width: 36rem; margin-top: 1rem; }
+.cy-after { margin: 0.25rem 0; }
+.cy-link { text-align: left; }
+
+.cy-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.cy-head h2 { margin: 0; }
+.cy-inline { display: flex; align-items: center; gap: 0.5rem; }
+.cy-inline > span { margin: 0; }
+.cy-inline select { width: auto !important; }
+
+.cy-step { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.25rem; }
+.cy-step span {
+  width: 1.8rem; height: 1.8rem; flex: none;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--chili); color: var(--paper);
+  font: 600 0.95rem/1 var(--serif);
+}
+.cy-pkg .cy-step:not(:first-of-type) { margin-top: 1.75rem; }
+
+.cy-w { display: flex; gap: 0.5rem; align-items: flex-end; min-width: 0; }
+.cy-w .cy-wa, .cy-w .cy-wb { flex: 1 1 4.5rem; }
+.cy-w .cy-wu { flex: 0 0 6.2rem; }
+.cy-pkg > .cy-w { max-width: 24rem; margin-bottom: 0.75rem; }
+.cy-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; align-items: end; max-width: 32rem; }
+.cy-short { max-width: 12rem; margin-bottom: 0.5rem; }
+
+.cy-todo {
+  border: 1px dashed var(--cy-edge);
+  border-radius: 14px;
+  padding: 1.25rem 1.25rem 1rem;
+  margin-bottom: 1.5rem;
+}
+.cy-todo p { margin: 0.4rem 0 0.6rem; color: var(--muted); }
+.cy-todo ul { list-style: none; margin: 0; padding: 0; }
+.cy-todo li { padding: 0.2rem 0; }
+.cy-todo li > span:first-child { display: inline-block; width: 1.4rem; color: var(--chili); font-weight: 700; }
+.cy-todo li.cy-done { color: var(--muted); }
+.cy-todo li.cy-done > span:first-child { color: var(--cy-usable); }
+.cy-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+
+/* ---- Disclosures ---- */
+
+.cy details > summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; padding: 0.35rem 0; }
+.cy details[open] > summary { color: var(--ink); }
+.cy-more { margin-top: 1rem; }
+.cy-more p { font-size: 0.95rem; color: var(--muted); margin: 0.5rem 0 0; max-width: 40rem; }
+.cy-more p strong { color: var(--ink); }
+
+/* ---- Package ---- */
+
+.cy-pkg {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.cy-pkg-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.cy-pkg-head .cy-f { flex: 1; }
+.cy-pkg-head input { font: 600 1.15rem/1.2 var(--serif) !important; }
+
+.cy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+.cy-grid.cy-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cy-grid .cy-wide { grid-column: span 2; }
+
+.cy-paid { margin: 0.9rem 0 0; font-size: 0.95rem; color: var(--muted); }
+.cy-paid output { font: 600 1.25rem/1 var(--serif); color: var(--ink); margin: 0 0.35rem; }
+
+.cy-issue {
+  margin: 0.6rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--chili);
+  background: color-mix(in srgb, var(--chili) 9%, transparent);
+  font-size: 0.9rem;
+}
+.cy-issue ul { margin: 0; padding-left: 1.1rem; }
+
+.cy-opt { margin-top: 0.75rem; }
+.cy-optbox { padding: 0.25rem 0 0.5rem; }
+.cy-optbox .cy-grid { margin-bottom: 0.5rem; }
+.cy-hint { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.5rem; }
+
+
+.cy-cut { border-top: 1px solid var(--line); padding: 0.75rem 0 0.35rem; }
+.cy-cut-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto 2.2rem;
+  gap: 0.6rem;
+  align-items: end;
+}
+.cy-x {
+  width: 2.2rem;
+  height: 2.6rem;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+.cy-x:hover { color: var(--chili); }
+.cy-cut details .cy-grid { padding: 0.25rem 0 0.6rem; }
+.cy-add-row { margin-top: 0.5rem; }
+
+/* ---- Results ---- */
+
+.cy-controls { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
+.cy-controls .cy-f { max-width: 22rem; }
+.cy-presets > div { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+.cy-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 0 2rem;
+  border-top: 1px solid var(--line);
+}
+.cy-stat { padding: 1rem 1rem 1rem 0; border-bottom: 1px solid var(--line); }
+.cy-stat dt { font-size: 0.85rem; color: var(--muted); }
+.cy-stat dd { margin: 0; }
+.cy-stat .cy-big { font: 600 clamp(1.7rem, 6vw, 2.3rem)/1.15 var(--serif); margin: 0.15rem 0; }
+.cy-stat .cy-note { font-size: 0.85rem; color: var(--muted); }
+
+.cy-sub { font: 600 1.15rem/1.2 var(--serif); margin: 2rem 0 0.75rem; }
+
+.cy-bal { margin-bottom: 1.4rem; }
+.cy-bal-top { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.95rem; margin-bottom: 0.35rem; }
+.cy-bal-top strong { font-weight: 600; }
+.cy-bal-top span { color: var(--muted); white-space: nowrap; }
+
+.cy-bar {
+  display: flex;
+  gap: 2px;
+  height: 1.1rem;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--line);
+}
+.cy-bar i { display: block; min-width: 2px; }
+
+.cy-usable { background: var(--cy-usable); }
+.cy-byproduct { background: var(--broth); }
+.cy-waste { background: var(--cy-waste); }
+.cy-purge { background: var(--cy-purge); }
+.cy-missing {
+  background: repeating-linear-gradient(135deg, var(--chili) 0 4px, color-mix(in srgb, var(--chili) 35%, var(--paper)) 4px 8px);
+}
+
+.cy-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; padding: 0; margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--muted); }
+.cy-legend i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.35rem; }
+.cy-legend b { color: var(--ink); font-weight: 600; }
+
+.cy-verdict { margin: 0.45rem 0 0; font-size: 0.9rem; }
+.cy-verdict.cy-bad { color: var(--chili); font-weight: 600; }
+.cy-verdict .cy-note { color: var(--muted); font-weight: 400; }
+
+.cy-scroll { overflow-x: auto; max-width: 100%; }
+.cy-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.cy-table th, .cy-table td { padding: 0.5rem 0.75rem 0.5rem 0; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cy-table th:first-child, .cy-table td:first-child { text-align: left; white-space: normal; min-width: 8rem; }
+.cy-table th { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.cy-table tfoot td { font-weight: 600; border-bottom: 0; }
+.cy-tag { font-size: 0.78rem; color: var(--muted); }
+
+.cy-empty { color: var(--muted); }
+
+/* ---- Dialog and toast ---- */
+
+.cy-dialog {
+  max-width: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--cy-edge);
+  border-radius: 14px;
+}
+.cy-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.cy-dialog h3 { margin-bottom: 0.6rem; }
+.cy-dialog .cy-actions { justify-content: flex-end; margin-top: 1.25rem; }
+
+.cy-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 2rem);
+  padding: 0.65rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 10px;
+  font-size: 0.92rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.cy-toast.cy-show { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { .cy-toast { transition: none; } }
+
+@media (max-width: 34rem) {
+  .cy-pkg { padding: 1rem; }
+  .cy-pkg-head { flex-direction: column; align-items: stretch; gap: 0.25rem; }
+  .cy-grid, .cy-grid.cy-three { grid-template-columns: 1fr 1fr; }
+  .cy-grid.cy-three .cy-last { grid-column: 1 / -1; }
+  .cy-cut-main { grid-template-columns: 1fr auto; }
+  .cy-cut-main .cy-cat, .cy-cut-main .cy-w { grid-column: 1 / -1; }
+  .cy-grid2 { grid-template-columns: 1fr; }
+  .cy-grid2 .cy-w { min-width: 0; }
+  .cy-head { flex-direction: column; align-items: flex-start; }
+  .cy-stats { grid-template-columns: 1fr; }
+  .cy-stat { padding-right: 0; }
+  .cy-bal-top { flex-direction: column; gap: 0; }
+}

@@ -3,7 +3,9 @@
 The website for **Bob's Noodle Factory LLC**: one page saying who the studio is, what it has shipped
 (Vantage Point), how the work runs, and how to get in touch.
 
-Plain HTML and CSS. No build step, no scripts, no cookies, no analytics, nothing from anyone else.
+Plain HTML and CSS. No build step, no cookies, no analytics, nothing from anyone else. The home page
+has no scripts. The Cut Yield calculator runs its own script in the visitor's browser and keeps their
+worksheet in that browser's storage, so nothing is sent anywhere.
 
 ## Look at it
 
@@ -18,6 +20,7 @@ Open `index.html` in a browser. It follows the computer's light or dark setting.
 | `site.css` | The look: warm paper, broth-dark ink, chili red. Colours are set once at the top. |
 | `favicon.svg` | The bowl icon in the browser tab. |
 | `img/vantage-point.png` | Vantage Point's app icon, from getvantagepoint.app. |
+| `tools/cut-yield/` | Cut Yield, the beef breakdown calculator: `index.html` (the page), `cut-yield.css` (its look, built on `site.css`), `cut-yield.js` (the worksheet and the math). Lives at `/tools/cut-yield/`. |
 | `CNAME` | Tells GitHub Pages which domain to answer to. |
 | `saturday/index.html` | A passcode-locked scheduling tool (not linked from the site). See below. |
 
