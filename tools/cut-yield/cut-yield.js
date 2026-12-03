@@ -474,6 +474,7 @@
         if (r.count) bits.push(`${r.count} ${r.count === 1 ? "piece" : "pieces"}`);
         if (r.retail != null) bits.push(`${money(r.retail)}/${unitShort()} at the store`);
         $('[data-o="rowsum"]', rowEl).textContent = `Options: ${bits.join(", ")}`;
+        rowEl.dataset.kind = r.classification;
         refreshWeight($('[data-w="weight"]', rowEl), r.weight, label);
         $('[data-act="remove-row"]', rowEl).setAttribute("aria-label", `Remove ${label}`);
         $('[data-f="include"]', rowEl).setAttribute("aria-label", `Count ${label} toward cost per ${unitWord()}`);
@@ -514,7 +515,8 @@
     return `<div class="cy-stat"><dt>${label}</dt><dd><div class="cy-big">${big}</div><div class="cy-note">${note}</div></dd></div>`;
   }
 
-  function statsHtml(packages, t) {
+  function statItems(t) {
+    const stat = (label, big, note) => [label, big, note];
     const paid = stat("You paid", t.costKnown ? money(t.cost) : "—",
       t.costKnown ? (t.startKnown ? `for ${fmtW(t.starting)} of starting product` : "") : "Add the price in step 1");
 
@@ -537,16 +539,25 @@
       else valNote = diffText || "Enter the price to see savings";
     }
     const val = stat("Value at store prices", valBig, valNote);
-    return `<dl class="cy-stats">${paid}${eff}${yieldStat}${val}</dl>`;
+    return [paid, eff, yieldStat, val];
   }
 
-  function barHtml(name, t, verdict) {
+  function statsHtml(packages, t) {
+    return `<dl class="cy-stats">${statItems(t).map((x) => stat(x[0], x[1], x[2])).join("")}</dl>`;
+  }
+
+  function barParts(t) {
     const base = Math.max(t.starting || 0, t.out + t.purge + t.missing);
-    if (base <= 0) return "";
     const parts = [
       ["cy-usable", "Usable", t.usable], ["cy-byproduct", "Byproducts", t.byproduct], ["cy-waste", "Waste", t.waste],
       ["cy-purge", "Purge", t.purge], ["cy-missing", "Unaccounted", t.missing],
     ].filter((x) => x[2] > TOL);
+    return { base, parts };
+  }
+
+  function barHtml(name, t, verdict) {
+    const { base, parts } = barParts(t);
+    if (base <= 0) return "";
     const pct = (v) => fix(v / base * 100, 1);
     const describe = parts.map(([, label, v]) => `${label} ${fmtW(v)}, ${pct(v)} percent`).join("; ");
     return `<div class="cy-bal">
@@ -557,16 +568,21 @@
     </div>`;
   }
 
-  function verdictHtml(p) {
+  function verdict(p) {
     const m = packageMetrics(p);
     const est = [];
     if (m.estimated > TOL) est.push(`Includes ${fmtSmall(m.estimated)} of estimated weight.`);
     if (m.tareEstimated) est.push("Starting product uses an estimated tare.");
-    const note = est.length ? ` <span class="cy-note">${est.join(" ")}</span>` : "";
-    if (m.missing == null) return `<p class="cy-verdict">Add the purchase weight to check that everything adds up.${note}</p>`;
-    if (m.over) return `<p class="cy-verdict cy-bad">${fmtSmall(m.missing)} over: the cuts weigh more than the starting product.${note}</p>`;
-    if (m.gap) return `<p class="cy-verdict">${fmtSmall(m.missing)} unaccounted for. Weigh what is missing, or record an estimate.${note}</p>`;
-    return `<p class="cy-verdict">Every bit is accounted for.${note}</p>`;
+    const note = est.join(" ");
+    if (m.missing == null) return { text: "Add the purchase weight to check that everything adds up.", note };
+    if (m.over) return { text: `${fmtSmall(m.missing)} over: the cuts weigh more than the starting product.`, note, bad: true };
+    if (m.gap) return { text: `${fmtSmall(m.missing)} unaccounted for.`, hint: " Weigh what is missing, or record an estimate.", note };
+    return { text: "Every bit is accounted for.", note };
+  }
+
+  function verdictHtml(p) {
+    const v = verdict(p);
+    return `<p class="cy-verdict${v.bad ? " cy-bad" : ""}">${v.text}${v.hint || ""}${v.note ? ` <span class="cy-note">${v.note}</span>` : ""}</p>`;
   }
 
   function packageBarTotals(p) {
@@ -598,7 +614,7 @@
       <tbody>${rows}</tbody></table></div>`;
   }
 
-  function detailHtml(packages) {
+  function categoryGroups(packages) {
     const groups = new Map();
     const add = (name, kind, w, r) => {
       const key = `${name.trim().toLowerCase()}|${kind}`;
@@ -612,7 +628,11 @@
       const purge = p.purgeEnabled ? toLb(p.purge) : 0;
       if (purge > 0) add("Purge", "Loss", purge, { measure: p.purgeMeasure, include: false });
     });
-    const list = [...groups.values()].sort((a, b) => b.total - a.total);
+    return [...groups.values()].sort((a, b) => b.total - a.total);
+  }
+
+  function detailHtml(packages) {
+    const list = categoryGroups(packages);
     if (!list.length) return "";
     const valueCell = (g) => {
       if (g.selected <= TOL) return "—";
@@ -633,6 +653,7 @@
     const t = totals(packages);
     const ready = t.out > TOL && (t.costKnown || t.startKnown);
     $("#cyControls").hidden = !ready;
+    $("#cyShare").hidden = !ready;
     $("#cyResults").innerHTML = todoHtml(packages, t) + (ready
       ? statsHtml(packages, t) + whereHtml(packages, t) + (state.scope === "combined" ? compareHtml(packages) : "") + detailHtml(packages)
       : "");
@@ -733,6 +754,191 @@
       line("Paid ($)", "Summary", null, null, "", "", null, m.cost);
     });
     return lines.join("\r\n");
+  }
+
+  /* ---------- results as an image ---------- */
+
+  // Draws the current results as a tall, phone-first card. Always the light palette so it reads well anywhere.
+  const IMG = {
+    paper: "#f7f2e8", card: "#efe7d8", ink: "#261d15", muted: "#5f5143", chili: "#b2412a", line: "#d9ccb4",
+    Usable: ["#4f7a45", "#86a876", "#2f5a30", "#aec79f", "#6b9160", "#c9dcbc"],
+    Byproduct: ["#d39428", "#e9bd6a", "#a96f14", "#f0d39a"],
+    Waste: ["#8d8172", "#b5ab9b", "#6a6054"],
+    Loss: ["#7f97a6"], Gap: ["#e3a99a"],
+    kinds: { "cy-usable": "#4f7a45", "cy-byproduct": "#d39428", "cy-waste": "#8d8172", "cy-purge": "#7f97a6", "cy-missing": "#e3a99a" },
+  };
+
+  function drawResults(c, W) {
+    const packages = scopePackages();
+    const t = totals(packages);
+    const P = 60, IN = W - P * 2;
+    const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
+    const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+    const text = (str, x, y, font, color, align = "left") => { c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = "alphabetic"; c.fillText(str, x, y); };
+    const fit = (str, maxW, font) => { // shorten with an ellipsis until it fits
+      c.font = font;
+      let out = String(str);
+      while (out.length > 1 && c.measureText(out).width > maxW) out = `${out.slice(0, -2).trimEnd()}…`;
+      return out;
+    };
+    const wrap = (str, x, y, maxW, lineH, font, color, maxLines = 4, align = "left") => {
+      c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = "alphabetic";
+      const lines = [];
+      let line = "";
+      for (const word of String(str).split(/\s+/)) {
+        const next = line ? `${line} ${word}` : word;
+        if (line && c.measureText(next).width > maxW) { lines.push(line); line = word; } else line = next;
+      }
+      if (line) lines.push(line);
+      lines.slice(0, maxLines).forEach((l, i) => { c.fillText(i === maxLines - 1 && lines.length > maxLines ? `${l}…` : l, x, y); y += lineH; });
+      return y;
+    };
+    const rule = (y) => { c.fillStyle = IMG.line; c.fillRect(P, y, IN, 3); };
+    // slices: [{ value, color }]. Leaves a small gap between slices.
+    const donut = (cx, cy, r, thick, slices) => {
+      const total = slices.reduce((sum, x) => sum + x.value, 0);
+      c.lineWidth = thick; c.lineCap = "butt";
+      c.strokeStyle = IMG.line; c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+      if (total <= 0) return;
+      const gap = slices.length > 1 ? 0.022 : 0;
+      let at = -Math.PI / 2;
+      slices.forEach((sl) => {
+        const sweep = sl.value / total * Math.PI * 2;
+        if (sweep > gap) { c.strokeStyle = sl.color; c.beginPath(); c.arc(cx, cy, r, at + gap / 2, at + sweep - gap / 2); c.stroke(); }
+        at += sweep;
+      });
+    };
+
+    c.fillStyle = IMG.paper; c.fillRect(0, 0, W, 20000);
+
+    // Heading
+    let y = P + 24;
+    text("CUT YIELD  ·  BEEF BREAKDOWN", P, y, `700 27px ${SANS}`, IMG.chili);
+    const many = packages.length > 1;
+    const named = !many && !/^Package \d+$/.test(packages[0].name.trim()) && packages[0].name.trim();
+    y = wrap(many ? `${packages.length} packages combined` : named || "My beef breakdown", P, y + 92, IN, 84, `600 76px ${SERIF}`, IMG.ink, 2);
+    text(new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }), P, y - 22, `400 31px ${SANS}`, IMG.muted);
+    y += 26;
+
+    // Four headline numbers, two by two
+    const items = statItems(t);
+    const colW = IN / 2;
+    for (let row = 0; row < 2; row += 1) {
+      rule(y);
+      let bottom = y;
+      for (let col = 0; col < 2; col += 1) {
+        const [label, bigText, note] = items[row * 2 + col];
+        const x = P + colW * col + (col ? 30 : 0);
+        text(label, x, y + 62, `400 31px ${SANS}`, IMG.muted);
+        text(bigText, x, y + 150, `600 ${bigText.length > 9 ? 70 : 84}px ${SERIF}`, IMG.ink);
+        bottom = Math.max(bottom, wrap(note, x, y + 200, colW - 50, 38, `400 28px ${SANS}`, IMG.muted, 4));
+      }
+      c.fillStyle = IMG.line; c.fillRect(P + colW, y + 24, 3, bottom - y - 34);
+      y = bottom + 6;
+    }
+    rule(y); y += 86;
+
+    // What you got, by category: one donut, then a big row per category
+    const groups = categoryGroups(packages).map((g) => ({ ...g }));
+    if (t.missing > TOL) groups.push({ name: "Unaccounted", kind: "Gap", total: t.missing, selected: 0, priced: 0, value: 0, count: 0 });
+    const used = {};
+    groups.forEach((g) => { const list = IMG[g.kind] || IMG.Waste; used[g.kind] = (used[g.kind] || 0) + 1; g.color = list[(used[g.kind] - 1) % list.length]; });
+    const base = Math.max(t.startKnown ? t.starting : 0, groups.reduce((sum, g) => sum + g.total, 0));
+
+    text("What you got", P, y, `600 50px ${SERIF}`, IMG.ink); y += 40;
+    const R = 190, cx = W / 2, cy = y + R + 44;
+    donut(cx, cy, R, 84, groups.map((g) => ({ value: g.total, color: g.color })));
+    if (t.startKnown && t.starting > 0) {
+      text(`${fix(t.usable / t.starting * 100, 0)}%`, cx, cy + 14, `600 84px ${SERIF}`, IMG.ink, "center");
+      text("usable", cx, cy + 58, `400 30px ${SANS}`, IMG.muted, "center");
+    }
+    y = cy + R + 44 + 62;
+
+    const shown = groups.slice(0, 10);
+    const rest = groups.slice(10);
+    if (rest.length) shown.push({ name: `${rest.length} more`, kind: "", total: rest.reduce((sum, g) => sum + g.total, 0), color: IMG.line, selected: 0, priced: 0, count: 0 });
+    shown.forEach((g) => {
+      c.fillStyle = g.color; c.beginPath();
+      if (c.roundRect) c.roundRect(P, y - 34, 40, 40, 8); else c.rect(P, y - 34, 40, 40);
+      c.fill();
+      const wt = fmtPart(g.total);
+      c.font = `600 44px ${SERIF}`;
+      const wtW = c.measureText(wt).width;
+      text(fit(`${g.name}${g.est ? " (est.)" : ""}`, IN - 62 - wtW - 30, `600 42px ${SANS}`), P + 62, y, `600 42px ${SANS}`, IMG.ink);
+      text(wt, W - P, y, `600 44px ${SERIF}`, IMG.ink, "right");
+      const bits = [];
+      if (base > 0) bits.push(`${fix(g.total / base * 100, 1)}% of the total`);
+      if (g.kind && g.kind !== "Gap") bits.push(g.kind.toLowerCase());
+      if (g.count) bits.push(`${g.count} ${g.count === 1 ? "piece" : "pieces"}`);
+      if (g.selected > TOL && g.priced > TOL) bits.push(`${money(g.value)} at the store`);
+      text(fit(bits.join("  ·  "), IN - 62, `400 29px ${SANS}`), P + 62, y + 46, `400 29px ${SANS}`, IMG.muted);
+      y += 76; c.fillStyle = IMG.line; c.fillRect(P + 62, y, IN - 62, 2); y += 66;
+    });
+    y -= 10;
+
+    // One small donut per package when there are a few
+    if (many && packages.length <= 4) {
+      rule(y); y += 86;
+      text("By package", P, y, `600 50px ${SERIF}`, IMG.ink); y += 50;
+      const perRow = 2, cellW = IN / perRow, r = 78;
+      packages.forEach((p, i) => {
+        const m = packageMetrics(p);
+        const col = i % perRow;
+        const x = P + cellW * col, top = y + Math.floor(i / perRow) * 250;
+        const { parts } = barParts(packageBarTotals(p));
+        donut(x + r + 20, top + r + 20, r, 38, parts.map(([cls, , v]) => ({ value: v, color: IMG.kinds[cls] })));
+        if (m.starting) text(`${fix(m.usable / m.starting * 100, 0)}%`, x + r + 20, top + r + 32, `600 38px ${SERIF}`, IMG.ink, "center");
+        const tx = x + r * 2 + 54, tw = cellW - r * 2 - 70;
+        const ty = wrap(p.name || "Unnamed package", tx, top + 62, tw, 40, `600 32px ${SANS}`, IMG.ink, 2);
+        if (m.cost != null && m.selected > TOL) text(fit(`${fmtRate(m.cost / m.selected)} kept`, tw, `400 29px ${SANS}`), tx, ty + 6, `400 29px ${SANS}`, IMG.muted);
+        if (m.cost != null) text(fit(`${money(m.cost)} paid`, tw, `400 29px ${SANS}`), tx, ty + 44, `400 29px ${SANS}`, IMG.muted);
+      });
+      y += Math.ceil(packages.length / perRow) * 250 + 10;
+    }
+
+    // Footer
+    y += 10;
+    c.fillStyle = IMG.card; c.fillRect(0, y, W, 150);
+    text("Made with Cut Yield", P, y + 66, `600 34px ${SERIF}`, IMG.ink);
+    text("bobsnoodlefactory.com/tools/cut-yield", P, y + 112, `400 30px ${SANS}`, IMG.chili);
+    return y + 150;
+  }
+
+  function resultsCanvas() {
+    const W = 1080;
+    const probe = document.createElement("canvas");
+    probe.width = 1; probe.height = 1;
+    const H = Math.ceil(drawResults(probe.getContext("2d"), W)); // first pass only measures the height
+    const S = Math.min(2, Math.sqrt(15e6 / (W * H))); // stay under phone canvas size limits
+    const out = document.createElement("canvas");
+    out.width = Math.round(W * S); out.height = Math.round(H * S);
+    const c = out.getContext("2d");
+    c.scale(S, S);
+    drawResults(c, W);
+    return out;
+  }
+
+  function saveImage() {
+    const name = `cut-yield-${today()}.png`;
+    resultsCanvas().toBlob(async (blob) => {
+      if (!blob) { toast("This browser could not make the image."); return; }
+      // On phones and tablets, hand it to the share sheet (save to Photos, message it). Otherwise download.
+      try {
+        const file = new File([blob], name, { type: "image/png" });
+        if (window.matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "Cut Yield" });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return; // visitor closed the share sheet
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast("Image saved");
+    }, "image/png");
   }
 
   async function importFile(file) {
@@ -876,6 +1082,7 @@
 
   $("#cyExample").addEventListener("click", () => replaceWorksheet(exampleState(), "Example loaded. Change anything to see how it works."));
   $("#cyExport").addEventListener("click", exportJson);
+  $("#cyImage").addEventListener("click", saveImage);
   $("#cyCsv").addEventListener("click", () => download(`cut-yield-results-${today()}.csv`, buildCsv(), "text/csv"));
   $("#cyImport").addEventListener("click", () => $("#cyImportFile").click());
   $("#cyImportFile").addEventListener("change", async (e) => {

@@ -181,7 +181,21 @@
 .cy-hint { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.5rem; }
 
 
-.cy-cut { border-top: 1px solid var(--line); padding: 0.75rem 0 0.35rem; }
+.cy-cut {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--cy-usable);
+  border-radius: 10px;
+  padding: 0.8rem 0.9rem 0.35rem;
+  margin-bottom: 0.8rem;
+}
+.cy-cut[data-kind="byproduct"] { border-left-color: var(--broth); }
+.cy-cut[data-kind="waste"] { border-left-color: var(--cy-waste); }
+.cy-cut input[type="text"], .cy-cut input[type="number"], .cy-cut select { background: var(--card); }
+.cy-cut .cy-cat input { font-weight: 600; }
+[data-o="rows"] { margin-top: 0.9rem; }
+.cy-share { align-items: center; margin: 1.75rem 0 0.5rem; }
+.cy-share .meta { margin: 0; }
 .cy-cut-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto 2.2rem;
